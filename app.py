@@ -22,6 +22,7 @@ MODEL_PATH = BASE_DIR / "models" / "flood_type_model.pkl"
 MAP_PATH = BASE_DIR / "reports" / "india_flood_map.html"
 FIGURE_PATH = BASE_DIR / "reports" / "figures"
 
+
 # ---------------- CUSTOM DESIGN ----------------
 
 st.markdown("""
@@ -38,23 +39,12 @@ st.markdown("""
     color: white !important;
 }
 
-.main-title {
-    font-size: 34px;
-    font-weight: 800;
-    color: #10243a;
-}
-
-.subtitle {
-    color: #60758b;
-    font-size: 15px;
-}
-
 .metric-card {
     background: white;
     padding: 20px;
     border-radius: 12px;
     border: 1px solid #e1e8f0;
-    box-shadow: 0 3px 12px rgba(20, 45, 70, 0.05);
+    box-shadow: 0 3px 12px rgba(20,45,70,0.05);
 }
 
 .metric-label {
@@ -66,12 +56,6 @@ st.markdown("""
     color: #10243a;
     font-size: 27px;
     font-weight: 800;
-}
-
-.section-title {
-    color: #10243a;
-    font-size: 22px;
-    font-weight: 700;
 }
 
 div.stButton > button,
@@ -136,10 +120,10 @@ st.sidebar.caption("Model: Random Forest")
 st.sidebar.caption("Platform: Streamlit")
 
 st.sidebar.divider()
-st.sidebar.caption("Developed as an educational AIML project")
+st.sidebar.caption("Educational AIML Project")
 
 
-# ---------------- REUSABLE METRIC ----------------
+# ---------------- METRIC CARD ----------------
 
 def metric_card(label, value, icon):
     st.markdown(f"""
@@ -155,18 +139,11 @@ def metric_card(label, value, icon):
 if page == "Overview":
 
     st.markdown(
-        '<div class="main-title">🌊 DisasterAI Dashboard</div>',
+        '<h1 style="color:#10243a;">🌊 DisasterAI Dashboard</h1>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">Historical Flood Analysis and Classification Platform</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write("")
-
-    # KPI CARDS
+    st.caption("Historical Flood Analysis and Classification Platform")
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -193,20 +170,14 @@ if page == "Overview":
     st.write("")
     st.divider()
 
-    # FLOOD DISTRIBUTION
-
-    st.markdown(
-        '<div class="section-title">📊 Flood Type Distribution</div>',
-        unsafe_allow_html=True
-    )
+    st.subheader("📊 Flood Type Distribution")
 
     flood_counts = df["Flood Type"].value_counts().reset_index()
     flood_counts.columns = ["Flood Type", "Count"]
 
-    col1, col2 = st.columns([1.2, 1])
+    col1, col2 = st.columns(2)
 
     with col1:
-
         fig = px.pie(
             flood_counts,
             names="Flood Type",
@@ -214,16 +185,10 @@ if page == "Overview":
             hole=0.55,
             title="Historical Flood Types"
         )
-
-        fig.update_layout(
-            template="plotly_white",
-            height=380
-        )
-
+        fig.update_layout(template="plotly_white", height=380)
         st.plotly_chart(fig, use_container_width=True)
 
     with col2:
-
         fig2 = px.bar(
             flood_counts,
             x="Flood Type",
@@ -231,46 +196,36 @@ if page == "Overview":
             color="Flood Type",
             title="Flood Event Count"
         )
-
         fig2.update_layout(
             template="plotly_white",
             height=380,
             showlegend=False
         )
-
         st.plotly_chart(fig2, use_container_width=True)
 
     st.divider()
 
-    # DURATION AND DISCHARGE
-
     col1, col2 = st.columns(2)
 
     with col1:
-
         st.subheader("⏱️ Flood Event Duration")
-
         fig3 = px.histogram(
             df,
             x="Event Duration (days)",
             nbins=25,
             title="Duration Distribution"
         )
-
         fig3.update_layout(template="plotly_white")
         st.plotly_chart(fig3, use_container_width=True)
 
     with col2:
-
         st.subheader("💧 Peak Discharge Analysis")
-
         fig4 = px.histogram(
             df,
             x="Peak Discharge Q (cumec)",
             nbins=25,
             title="Peak Discharge Distribution"
         )
-
         fig4.update_layout(template="plotly_white")
         st.plotly_chart(fig4, use_container_width=True)
 
@@ -280,8 +235,9 @@ if page == "Overview":
     st.dataframe(df.head(10), use_container_width=True)
 
     st.info(
-        "This dashboard analyzes historical flood events. "
-        "It does not provide live flood forecasts or emergency warnings."
+        "Educational demonstration only. This project analyzes "
+        "historical flood events and does not provide future "
+        "flood forecasts or emergency warnings."
     )
 
 
@@ -290,13 +246,12 @@ if page == "Overview":
 elif page == "Flood Prediction":
 
     st.markdown(
-        '<div class="main-title">🔮 Flood Type Classification</div>',
+        '<h1 style="color:#10243a;">🔮 Flood Type Classification</h1>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">Classify historical event characteristics using the trained Random Forest model.</div>',
-        unsafe_allow_html=True
+    st.caption(
+        "Enter historical event characteristics to classify flood type."
     )
 
     features = [
@@ -317,10 +272,15 @@ elif page == "Flood Prediction":
         st.error(f"Unable to load model: {e}")
         st.stop()
 
-    st.write("")
-    st.subheader("Enter Event Characteristics")
+    # Check that model supports probabilities
+    if not hasattr(model, "predict_proba"):
+        st.error("The loaded model does not support probability predictions.")
+        st.stop()
 
     values = {}
+
+    st.write("")
+    st.subheader("Enter Event Characteristics")
 
     with st.form("prediction_form"):
 
@@ -332,10 +292,31 @@ elif page == "Flood Prediction":
 
             with col1 if i % 2 == 0 else col2:
 
-                values[feature] = st.number_input(
-                    feature,
-                    value=default_value
-                )
+                if feature == "Start Date_month":
+                    values[feature] = st.number_input(
+                        "Start Date Month",
+                        min_value=1,
+                        max_value=12,
+                        value=max(1, min(12, int(round(default_value)))),
+                        step=1
+                    )
+
+                elif feature == "Start Date_year":
+                    values[feature] = st.number_input(
+                        "Start Date Year",
+                        min_value=1900,
+                        max_value=2100,
+                        value=max(1900, min(2100, int(round(default_value)))),
+                        step=1
+                    )
+
+                else:
+                    values[feature] = st.number_input(
+                        feature,
+                        value=default_value,
+                        step=0.1,
+                        format="%.4f"
+                    )
 
         submitted = st.form_submit_button(
             "🔍 Classify Flood Type",
@@ -350,11 +331,27 @@ elif page == "Flood Prediction":
                 columns=features
             )
 
+            # Prediction
             prediction = model.predict(input_df)[0]
+
+            # Prediction probabilities
+            probabilities = model.predict_proba(input_df)[0]
+
+            classes = model.classes_
+
+            probability_df = pd.DataFrame({
+                "Flood Type": classes,
+                "Probability (%)": probabilities * 100
+            })
+
+            probability_df["Probability (%)"] = (
+                probability_df["Probability (%)"].round(2)
+            )
 
             st.success("Classification completed successfully!")
 
-            st.markdown("### Prediction Result")
+            st.divider()
+            st.subheader("🎯 Prediction Result")
 
             st.markdown(
                 f"""
@@ -365,6 +362,63 @@ elif page == "Flood Prediction":
                 """,
                 unsafe_allow_html=True
             )
+
+            st.write("")
+            st.subheader("📊 Prediction Probabilities")
+
+            col1, col2 = st.columns(2)
+
+            for _, row in probability_df.iterrows():
+
+                if row["Flood Type"] == "Flood":
+                    with col1:
+                        st.metric(
+                            "Flood Probability",
+                            f'{row["Probability (%)"]:.2f}%'
+                        )
+
+                elif row["Flood Type"] == "Severe Flood":
+                    with col2:
+                        st.metric(
+                            "Severe Flood Probability",
+                            f'{row["Probability (%)"]:.2f}%'
+                        )
+
+            # Probability chart
+            fig_probability = px.bar(
+                probability_df,
+                x="Flood Type",
+                y="Probability (%)",
+                color="Flood Type",
+                text="Probability (%)",
+                title="Model Prediction Probability",
+                range_y=[0, 100]
+            )
+
+            fig_probability.update_layout(
+                template="plotly_white",
+                height=350,
+                showlegend=False
+            )
+
+            st.plotly_chart(
+                fig_probability,
+                use_container_width=True
+            )
+
+            st.caption(
+                "Probabilities are model estimates, not guarantees "
+                "or real-world flood risk measurements."
+            )
+
+            with st.expander("View Input Values"):
+                st.dataframe(input_df, use_container_width=True)
+
+            with st.expander("View Full Probability Table"):
+                st.dataframe(
+                    probability_df,
+                    use_container_width=True
+                )
 
         except Exception as e:
             st.error(f"Prediction failed: {e}")
@@ -381,16 +435,13 @@ elif page == "Flood Prediction":
 elif page == "India Flood Map":
 
     st.markdown(
-        '<div class="main-title">🇮🇳 India Flood Monitoring Map</div>',
+        '<h1 style="color:#10243a;">🇮🇳 India Flood Monitoring Map</h1>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">Explore historical flood monitoring station locations.</div>',
-        unsafe_allow_html=True
+    st.caption(
+        "Historical flood monitoring station locations across India."
     )
-
-    st.write("")
 
     if MAP_PATH.exists():
 
@@ -416,19 +467,17 @@ elif page == "India Flood Map":
 elif page == "Model Evaluation":
 
     st.markdown(
-        '<div class="main-title">📊 Model Evaluation</div>',
+        '<h1 style="color:#10243a;">📊 Model Evaluation</h1>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">Visual analysis of the Random Forest classification model.</div>',
-        unsafe_allow_html=True
+    st.caption(
+        "Visual evaluation of the Random Forest classification model."
     )
 
     confusion_path = FIGURE_PATH / "confusion_matrix.png"
     importance_path = FIGURE_PATH / "feature_importance.png"
 
-    st.write("")
     st.subheader("1. Confusion Matrix")
 
     if confusion_path.exists():
@@ -438,11 +487,11 @@ elif page == "Model Evaluation":
         )
     else:
         st.warning(
-            "Confusion matrix not found. Run python src/model_evaluation.py"
+            "Confusion matrix not found. "
+            "Run python src/model_evaluation.py"
         )
 
     st.divider()
-
     st.subheader("2. Feature Importance")
 
     if importance_path.exists():
@@ -452,12 +501,14 @@ elif page == "Model Evaluation":
         )
     else:
         st.warning(
-            "Feature importance graph not found. Run python src/model_evaluation.py"
+            "Feature importance graph not found. "
+            "Run python src/model_evaluation.py"
         )
 
     st.info(
-        "These graphs come from a separately trained evaluation model, "
-        "not necessarily the model loaded on the Flood Prediction page."
+        "These graphs come from a separately trained evaluation "
+        "model, not necessarily the model loaded on the "
+        "Flood Prediction page."
     )
 
 
@@ -466,16 +517,13 @@ elif page == "Model Evaluation":
 elif page == "About":
 
     st.markdown(
-        '<div class="main-title">ℹ️ About DisasterAI</div>',
+        '<h1 style="color:#10243a;">ℹ️ About DisasterAI</h1>',
         unsafe_allow_html=True
     )
 
-    st.markdown(
-        '<div class="subtitle">Understanding the project, technology and workflow.</div>',
-        unsafe_allow_html=True
+    st.caption(
+        "Understanding the project, technology and workflow."
     )
-
-    st.write("")
 
     st.markdown("""
     ### 🌊 Project Introduction
